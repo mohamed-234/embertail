@@ -100,11 +100,13 @@ export function texture(name: keyof typeof PAINT | string): THREE.CanvasTexture 
 export const TEXTURE_NAMES = Object.keys(PAINT);
 
 /** Soft round sprite used by the particle system. */
+let dot: THREE.CanvasTexture | null = null;
 export function dotTexture() {
+  if (dot) return dot;
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d')!;
   const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.4, 'rgba(255,255,255,.75)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
+  return (dot = new THREE.CanvasTexture(c));
 }

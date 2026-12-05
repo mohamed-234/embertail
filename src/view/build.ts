@@ -28,7 +28,7 @@ export function mat(color: number, o: MatOpts = {}): THREE.Material {
   const key = color + '|' + JSON.stringify(o);
   let m = mats.get(key);
   if (!m) {
-    if (o.basic) m = new THREE.MeshBasicMaterial({ color, transparent: o.opacity !== undefined || o.add, opacity: o.opacity ?? 1, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: !(o.add || o.opacity !== undefined), side: o.double ? THREE.DoubleSide : THREE.FrontSide, fog: !o.add });
+    if (o.basic) m = new THREE.MeshBasicMaterial({ color, transparent: o.opacity !== undefined || !!o.add, opacity: o.opacity ?? 1, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: !(o.add || o.opacity !== undefined), side: o.double ? THREE.DoubleSide : THREE.FrontSide, fog: !o.add });
     else m = new THREE.MeshStandardMaterial({ color, roughness: o.rough ?? 0.75, metalness: o.metal ?? 0, emissive: o.em ?? 0, emissiveIntensity: o.emI ?? 1, flatShading: !!o.flat, transparent: o.opacity !== undefined, opacity: o.opacity ?? 1, side: o.double ? THREE.DoubleSide : THREE.FrontSide });
     mats.set(key, m);
   }

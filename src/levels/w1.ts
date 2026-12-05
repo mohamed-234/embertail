@@ -28,7 +28,7 @@ export function level_1_1() {
     .terrace(-0.6, 0.45, 3.2, 3.2, 1.0).ember().base()
     .terrace(0.55, 0.6, 3.6, 3.6, 1.9).crystal().base()
     .terrace(0.6, 0.2, 2.6, 2.6, 0.45).base()
-    .enemy('frostling', -0.1, 0.8).enemy('spikeback', -0.05, 0.25)
+    .enemy('frostling', -0.1, 0.8).enemy('spikeback', 0, 0.42)
     .gap(3.2).up(1).plat(4, 4).embers(2)
     .corner('L', 3, 1.2).mover(3.6, 3.6, { f: 7, u: 2, period: 5 })
     .gap(2).plat(6, 5).enemy('bat')
