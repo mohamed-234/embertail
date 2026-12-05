@@ -1,0 +1,1 @@
+{ "name": "Embertail", "short_name": "Embertail", "start_url": "./", "display": "fullscreen", "orientation": "landscape", "background_color": "#0d1424", "theme_color": "#0d1424", "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }
