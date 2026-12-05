@@ -6,11 +6,11 @@
 import { CFG } from '../config';
 import { approach, dampAngle } from '../core/math';
 import type { Emitter } from '../core/events';
-import { Body, makeBody, moveBody, PhysWorld } from '../physics/world';
+import { Body, makeBody, moveBody, PhysWorld, Solid } from '../physics/world';
 import type { SimInput } from './types';
 
 const P = CFG.player;
-export type PlayerAnim = 'idle' | 'walk' | 'run' | 'jump' | 'fall' | 'land' | 'whip' | 'dash' | 'slam' | 'hurt' | 'dead' | 'victory';
+export type PlayerAnim = 'idle' | 'walk' | 'run' | 'jump' | 'fall' | 'land' | 'whip' | 'dash' | 'slam' | 'hurt' | 'dead' | 'victory' | 'hang' | 'climb';
 
 export class Player {
   body: Body = makeBody(P.halfWidth, P.height);
@@ -34,6 +34,17 @@ export class Player {
   speed = 0; // horizontal speed, for animation
   stepDist = 0; // distance accumulator for footsteps
   private cutDone = false;
+  // ledge grab
+  hang: Solid | null = null; // the block whose edge Kiva is holding
+  hangNX = 0; hangNZ = 0; // direction pointing away from the wall
+  private hangOX = 0; private hangOZ = 0; private hangT = 0;
+  climbT = 0;
+  private grabCd = 0;
+  grace = 0; // short safe time after landing or climbing
+  private airT = 0;
+
+  /** True while holding or climbing a ledge: nothing can hurt Kiva and enemies ignore her. */
+  get safe() { return this.hang !== null || this.climbT > 0; }
 
   constructor(private ev: Emitter) {}
 
@@ -42,12 +53,14 @@ export class Player {
     b.x = x; b.y = y; b.z = z; b.vx = b.vy = b.vz = 0; b.onGround = false; b.ground = null;
     this.yaw = yaw;
     this.dashT = 0; this.whipT = 0; this.slamming = false; this.hurtT = 0; this.jumpsLeft = 2;
+    this.hang = null; this.climbT = 0; this.airT = 0;
   }
 
   /** Apply one hit. Returns true when damage was actually taken. */
   hurt(fromX: number, fromZ: number, force = false): boolean {
     if (this.dead || this.victory) return false;
-    if (!force && (this.invuln > 0 || this.dashT > 0)) return false;
+    if (!force && (this.invuln > 0 || this.dashT > 0 || this.grace > 0 || this.safe)) return false;
+    this.hang = null; this.climbT = 0;
     const b = this.body;
     let dx = b.x - fromX, dz = b.z - fromZ;
     const d = Math.hypot(dx, dz) || 1;
@@ -100,6 +113,8 @@ export class Player {
     if (this.swiftT > 0) this.swiftT -= dt;
     if (this.landT > 0) this.landT -= dt;
     if (this.slamRecover > 0) this.slamRecover -= dt;
+    if (this.grace > 0) this.grace -= dt;
+    if (this.grabCd > 0) this.grabCd -= dt;
 
     if (this.dead || this.victory) {
       b.vx = approach(b.vx, 0, 30 * dt); b.vz = approach(b.vz, 0, 30 * dt);
@@ -109,7 +124,10 @@ export class Player {
       return;
     }
 
+    if (this.hang && this.updateLedge(dt, inp)) return;
+
     const wasGround = b.onGround;
+    if (wasGround) this.airT = 0; else this.airT += dt;
     const control = this.hurtT <= 0 && this.slamRecover <= 0;
     if (this.hurtT > 0) this.hurtT -= dt;
 
@@ -188,8 +206,12 @@ export class Player {
         this.landT = 0.16;
         this.ev.emit('land', b.x, b.y, b.z, fallV);
       }
+      if (this.airT > 0.3) this.grace = Math.max(this.grace, P.landGrace);
       if (b.ground?.kind === 'bounce') { this.bounce(P.bouncePad); this.ev.emit('bouncePad', b.x, b.y, b.z); }
     }
+
+    if (!b.onGround && control && b.vy < 2 && this.grabCd <= 0 && this.dashT <= 0 && !this.slamming) this.tryGrab(world, mx, mz);
+    if (this.hang) { this.setAnim('hang'); return; }
 
     // --- footsteps + animation state
     this.speed = Math.hypot(b.vx, b.vz);
@@ -206,5 +228,58 @@ export class Player {
     else if (this.speed > 8.4) this.setAnim('run');
     else if (this.speed > 0.6) this.setAnim('walk');
     else this.setAnim('idle');
+  }
+
+  /** Look for a ledge within reach of the paws and grab it. */
+  private tryGrab(world: PhysWorld, mx: number, mz: number) {
+    const b = this.body, hw = b.hw, tol = 0.16;
+    let best: Solid | null = null, nx = 0, nz = 0;
+    for (const s of world.query(b.x - hw - 0.2, b.x + hw + 0.2, b.z - hw - 0.2, b.z + hw + 0.2)) {
+      if (s.kind === 'bounce' || s.maxY < b.y + 0.45 || s.maxY > b.y + b.h + 0.3) continue;
+      let ax = 0, az = 0;
+      if (b.z > s.minZ && b.z < s.maxZ) { if (Math.abs(b.x + hw - s.minX) < tol) ax = -1; else if (Math.abs(b.x - hw - s.maxX) < tol) ax = 1; }
+      if (!ax && b.x > s.minX && b.x < s.maxX) { if (Math.abs(b.z + hw - s.minZ) < tol) az = -1; else if (Math.abs(b.z - hw - s.maxZ) < tol) az = 1; }
+      if (!ax && !az) continue;
+      // only when moving or steering towards the wall
+      if (-(mx * ax + mz * az) < 0.2 && -(b.vx * ax + b.vz * az) < 0.5 && !b.hitWall) continue;
+      if (!best || s.maxY > best.maxY) { best = s; nx = ax; nz = az; }
+    }
+    if (!best) return;
+    // there must be room to stand on top
+    const tx = b.x - nx * (hw + 0.45), tz = b.z - nz * (hw + 0.45), top = best.maxY;
+    for (const s of world.query(tx - hw, tx + hw, tz - hw, tz + hw)) {
+      if (s !== best && s.maxX > tx - hw && s.minX < tx + hw && s.maxZ > tz - hw && s.minZ < tz + hw && s.maxY > top + 0.05 && s.minY < top + b.h) return;
+    }
+    this.hang = best; this.hangNX = nx; this.hangNZ = nz; this.hangT = 0; this.climbT = 0;
+    if (nx) b.x = nx < 0 ? best.minX - hw : best.maxX + hw; else b.z = nz < 0 ? best.minZ - hw : best.maxZ + hw;
+    this.hangOX = b.x - best.minX; this.hangOZ = b.z - best.minZ;
+    b.y = top - P.hangDrop; b.vx = b.vy = b.vz = 0; b.onGround = false; b.ground = null;
+    this.yaw = Math.atan2(nx, nz);
+    this.jumpsLeft = 1; this.airDashUsed = false; this.whipT = 0;
+    this.ev.emit('grab', b.x, top, b.z);
+  }
+
+  /** Holding on / pulling up. Returns true while the ledge is in control of the body. */
+  private updateLedge(dt: number, inp: SimInput) {
+    const b = this.body, s = this.hang!, nx = this.hangNX, nz = this.hangNZ;
+    if (!s.active) { this.hang = null; this.climbT = 0; this.grabCd = 0.3; return false; } // the block crumbled away
+    const hx = s.minX + this.hangOX, hz = s.minZ + this.hangOZ; // follows moving platforms
+    b.vx = b.vy = b.vz = 0; b.onGround = false;
+    if (this.climbT > 0) {
+      this.climbT -= dt;
+      const k = 1 - Math.max(0, this.climbT) / P.climbTime, up = Math.min(1, k / 0.6), inn = Math.max(0, (k - 0.6) / 0.4);
+      b.y = s.maxY - P.hangDrop * (1 - up) + 0.02 * up;
+      b.x = hx - nx * (b.hw + 0.45) * inn; b.z = hz - nz * (b.hw + 0.45) * inn;
+      this.setAnim('climb');
+      if (this.climbT <= 0) { this.hang = null; this.grace = P.landGrace; this.jumpsLeft = 2; this.airT = 0; }
+      return true;
+    }
+    this.hangT += dt;
+    b.x = hx; b.z = hz; b.y = s.maxY - P.hangDrop;
+    this.setAnim('hang');
+    const toward = -(inp.mx * nx + inp.mz * nz);
+    if (inp.jump || (toward > 0.5 && this.hangT > 0.12)) { this.climbT = P.climbTime; this.ev.emit('climb', b.x, s.maxY, b.z); }
+    else if ((toward < -0.5 || inp.slam) && this.hangT > 0.12) { this.hang = null; this.grabCd = 0.45; return false; } // let go
+    return true;
   }
 }

@@ -3,7 +3,7 @@ import { LevelBuilder } from './LevelBuilder';
 
 export function level_1_1() {
   const b = new LevelBuilder('1-1', 'First Light', 'Run, jump and whip', 1, 'meadow', 95,
-    'Hold jump for a higher leap. Press jump again in the air for a double jump.');
+    'Press jump again in the air for a double jump. Fall short? Kiva grabs the edge — push forward to climb up.');
   b.plat(10, 7).spawn().embers(4)
     .gap(2.6).arc(3, 2.6, 1.2).plat(7, 5).enemy('frostling', 0, 0.6)
     .gap(3).up(1.2).plat(5, 4).embers(3)

@@ -13,6 +13,42 @@ const press = (sim: Sim, inp: Partial<SimInput>) => sim.step(DT, { ...emptyInput
 const base = () => new LevelBuilder('t', 't', '', 1, 'meadow', 60, '');
 
 describe('player', () => {
+  const cliff = () => { const sim = new Sim(base().plat(8, 6).spawn(0.3).up(3.2).plat(6, 6).goal(0.9).build()); run(sim, 10); return sim; };
+  const grab = (sim: Sim) => { // run at the wall, jump, keep pushing until the paws catch the edge
+    run(sim, 30, { mz: -1 });
+    press(sim, { mz: -1, jump: true, jumpHeld: true });
+    for (let i = 0; i < 80 && !sim.player.hang; i++) press(sim, { mz: -1, jumpHeld: true });
+  };
+  it('grabs a ledge that a single jump cannot clear, and hangs there safely', () => {
+    const sim = cliff(), pl = sim.player; grab(sim);
+    expect(pl.hang).not.toBeNull(); expect(pl.safe).toBe(true);
+    const y = pl.body.y; run(sim, 90);
+    expect(pl.hang).not.toBeNull(); expect(pl.body.y).toBeCloseTo(y, 5); expect(pl.anim).toBe('hang');
+    expect(pl.hurt(pl.body.x, pl.body.z + 1)).toBe(false); expect(pl.hp).toBe(CFG.player.maxHp);
+  });
+  it('climbs up from a ledge with jump or by pushing towards it, and is safe for a moment after', () => {
+    for (const how of [{ jump: true }, { mz: -1 }] as Partial<SimInput>[]) {
+      const sim = cliff(), pl = sim.player; grab(sim); run(sim, 20);
+      const top = pl.hang!.maxY;
+      press(sim, how); run(sim, 40);
+      expect(pl.hang).toBeNull(); expect(pl.body.onGround).toBe(true); expect(pl.body.y).toBeCloseTo(top, 1);
+      expect(pl.hurt(pl.body.x, pl.body.z + 1)).toBe(false);
+      run(sim, 60); expect(pl.hurt(pl.body.x, pl.body.z + 1)).toBe(true);
+    }
+  });
+  it('lets go of a ledge when pushing away', () => {
+    const sim = cliff(), pl = sim.player; grab(sim); run(sim, 20);
+    const y = pl.body.y; run(sim, 30, { mz: 1 });
+    expect(pl.hang).toBeNull(); expect(pl.body.y).toBeLessThan(y);
+  });
+  it('landing from a jump gives a short safe time, then damage works again', () => {
+    const sim = new Sim(base().plat(20, 20).spawn(0.5).goal(0.95).build()); const pl = sim.player;
+    run(sim, 10); press(sim, { jump: true, jumpHeld: true });
+    for (let i = 0; i < 120 && !(pl.body.onGround && i > 5); i++) press(sim, { jumpHeld: true });
+    expect(pl.body.onGround).toBe(true);
+    expect(pl.hurt(pl.body.x + 1, pl.body.z)).toBe(false);
+    run(sim, 60); expect(pl.hurt(pl.body.x + 1, pl.body.z)).toBe(true);
+  });
   it('jump and double jump reach the designed heights', () => {
     const sim = new Sim(base().plat(20, 20).spawn(0.5).goal(0.95).build());
     run(sim, 10);
@@ -150,6 +186,16 @@ describe('enemies and combat', () => {
     const e = sim.enemies[0]; sim.player.place(e.x, e.y, e.z + 5, 0);
     run(sim, 20); expect(e.state).toBe('chase');
     run(sim, 200); expect(sim.player.hp).toBeLessThan(CFG.player.maxHp);
+  });
+  it('enemies ignore a player who is holding a ledge, and wait a moment before chasing', () => {
+    const sim = arena('frostling'); run(sim, 5);
+    const e = sim.enemies[0]; sim.player.place(e.x, e.y, e.z + 4, 0);
+    sim.player.hang = sim.phys.all[0]; e.update(DT, sim); expect(e.state).toBe('patrol');
+    sim.player.hang = null; e.update(DT, sim); expect(e.state).toBe('chase');
+    const x = e.x, z = e.z; for (let i = 0; i < 30; i++) e.update(DT, sim);
+    expect(Math.hypot(e.x - x, e.z - z)).toBeLessThan(0.01); // still "noticing"
+    for (let i = 0; i < 40; i++) e.update(DT, sim);
+    expect(Math.hypot(e.x - x, e.z - z)).toBeGreaterThan(0.3);
   });
   it('stomping defeats normal enemies and bounces the player', () => {
     const sim = arena('frostling'); const e = sim.enemies[0];

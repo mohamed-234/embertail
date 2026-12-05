@@ -12,13 +12,13 @@ export type EnemyState = 'patrol' | 'chase' | 'telegraph' | 'attack' | 'recover'
 
 interface Stats { hp: number; radius: number; height: number; speed: number; chase: number; detect: number; spiky?: boolean; flying?: boolean }
 export const ENEMY_STATS: Record<EnemyType, Stats> = {
-  frostling: { hp: 1, radius: 0.55, height: 0.9, speed: 1.7, chase: 3.4, detect: 7.5 },
+  frostling: { hp: 1, radius: 0.55, height: 0.9, speed: 1.5, chase: 2.7, detect: 6 },
   spikeback: { hp: 1, radius: 0.65, height: 0.8, speed: 1.3, chase: 0, detect: 0, spiky: true },
-  bat: { hp: 1, radius: 0.55, height: 0.7, speed: 1.2, chase: 10.5, detect: 9.5, flying: true },
+  bat: { hp: 1, radius: 0.55, height: 0.7, speed: 1.2, chase: 9, detect: 8, flying: true },
   spitter: { hp: 1, radius: 0.6, height: 1.2, speed: 0, chase: 0, detect: 15 },
-  guard: { hp: 2, radius: 0.65, height: 1.3, speed: 1.4, chase: 2.7, detect: 8.5 },
-  charger: { hp: 2, radius: 0.75, height: 1.1, speed: 1.5, chase: 11.5, detect: 10 },
-  hopper: { hp: 1, radius: 0.55, height: 0.9, speed: 3.6, chase: 4.6, detect: 9 },
+  guard: { hp: 2, radius: 0.65, height: 1.3, speed: 1.3, chase: 2.3, detect: 6.5 },
+  charger: { hp: 2, radius: 0.75, height: 1.1, speed: 1.4, chase: 10, detect: 8.5 },
+  hopper: { hp: 1, radius: 0.55, height: 0.9, speed: 3.2, chase: 4, detect: 7 },
 };
 
 export class Enemy {
@@ -104,7 +104,7 @@ export class Enemy {
     const dx = p.x - this.x, dz = p.z - this.z, dy = p.y - this.y;
     const dist = Math.hypot(dx, dz);
     const b = this.bounds;
-    const seen = !sim.player.dead && dist < this.st.detect && Math.abs(dy) < 3.2 &&
+    const seen = !sim.player.dead && !sim.player.safe && dist < this.st.detect && Math.abs(dy) < 3.2 &&
       (this.st.flying || this.type === 'spitter' || (p.x > b[0] - 1.5 && p.x < b[1] + 1.5 && p.z > b[2] - 1.5 && p.z < b[3] + 1.5));
     if (this.state === 'stunned') { if (this.t > 1.5) this.set('patrol'); return; }
 
@@ -117,7 +117,7 @@ export class Enemy {
         if (seen) {
           if (this.state !== 'chase') { this.set('chase'); sim.ev.emit('enemyAlert', this.x, this.y, this.z, this.type); }
           this.face(dx, dz, dt, this.type === 'guard' ? 4.5 : 10);
-          if (dist > 0.7) this.move(dx / dist * this.st.chase * dt, dz / dist * this.st.chase * dt);
+          if (dist > 0.7 && this.t > 0.7) this.move(dx / dist * this.st.chase * dt, dz / dist * this.st.chase * dt);
         } else { if (this.state === 'chase') this.set('patrol'); this.patrol(dt); }
         break;
       case 'hopper': {
@@ -125,7 +125,7 @@ export class Enemy {
           this.vy -= 28 * dt; this.y += this.vy * dt;
           this.move(this.tx * dt, this.tz * dt);
           if (this.y <= this.homeY) { this.y = this.homeY; this.air = false; this.t = 0; sim.ev.emit('enemyLand', this.x, this.y, this.z); }
-        } else if (this.t > (seen ? 0.55 : 1.1)) {
+        } else if (this.t > (seen ? 0.9 : 1.2)) {
           let hx = this.axisX ? this.dir : 0, hz = this.axisX ? 0 : this.dir, sp = this.st.speed;
           if (seen && dist > 0.1) { hx = dx / dist; hz = dz / dist; sp = this.st.chase; }
           else {
@@ -143,7 +143,7 @@ export class Enemy {
           if (seen) { this.set('telegraph'); sim.ev.emit('enemyAlert', this.x, this.y, this.z, this.type); }
         } else if (this.state === 'telegraph') {
           this.face(dx, dz, dt, 12);
-          if (this.t > 0.75) { const d = dist || 1; this.tx = dx / d; this.tz = dz / d; this.set('attack'); sim.ev.emit('enemyCharge', this.x, this.y, this.z); }
+          if (this.t > 1.0) { const d = dist || 1; this.tx = dx / d; this.tz = dz / d; this.set('attack'); sim.ev.emit('enemyCharge', this.x, this.y, this.z); }
         } else if (this.state === 'attack') {
           const blocked = this.move(this.tx * this.st.chase * dt, this.tz * this.st.chase * dt);
           if (blocked || this.t > 1.6) { this.set('stunned'); this.t = 0; sim.ev.emit('enemyBonk', this.x, this.y, this.z); }
@@ -153,10 +153,10 @@ export class Enemy {
         if (dist > 0.1 && dist < this.st.detect) this.face(dx, dz, dt, 5);
         if (this.state === 'patrol') { if (seen && Math.abs(dy) < 6 && this.t > 0.6) this.set('telegraph'); }
         else if (this.state === 'telegraph') {
-          if (this.t > 0.7) {
+          if (this.t > 0.95) {
             const sx = this.x, sy = this.y + 0.9, sz = this.z;
             const ddx = p.x - sx, ddy = p.y + 0.5 - sy, ddz = p.z - sz, d = Math.hypot(ddx, ddy, ddz) || 1;
-            sim.shoot(sx, sy, sz, ddx / d * 9.5, ddy / d * 9.5, ddz / d * 9.5);
+            sim.shoot(sx, sy, sz, ddx / d * 8, ddy / d * 8, ddz / d * 8);
             sim.ev.emit('enemyShoot', sx, sy, sz);
             this.set('recover');
           }
@@ -171,7 +171,7 @@ export class Enemy {
         } else if (this.state === 'telegraph') {
           this.face(dx, dz, dt, 14);
           this.y += dt * 1.2;
-          if (this.t > 0.55) { this.tx = p.x; this.ty = p.y + 0.3; this.tz = p.z; this.set('attack'); }
+          if (this.t > 0.85) { this.tx = p.x; this.ty = p.y + 0.3; this.tz = p.z; this.set('attack'); }
         } else {
           const home = this.state === 'recover';
           const gx = home ? this.homeX : this.tx, gy = home ? this.homeY : this.ty, gz = home ? this.homeZ : this.tz;

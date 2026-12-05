@@ -3,11 +3,11 @@
 Run on 5 December 2026 in a Linux cloud machine with headless Chromium (software graphics, no graphics card).
 Only tests that were really run are listed.
 
-## 1. Logic tests — `npm test` — 60 of 60 passed
+## 1. Logic tests — `npm test` — 65 of 65 passed
 | Group | Tests | What is checked |
 |---|---|---|
 | Physics | 6 | Landing, walls, step-up, ceilings, riding moving platforms, grid lookups |
-| Game rules | 24 | Jump heights, double jump, dash, whip, slam, damage and safe time, knockback, checkpoints, pick-ups, power-ups, every enemy type, boss phases and death, game over |
+| Game rules | 29 | Jump heights, double jump, ledge grab and climb, safe landing, enemy reaction time, dash, whip, slam, damage and safe time, knockback, checkpoints, pick-ups, power-ups, every enemy type, boss phases and death, game over |
 | Save | 6 | Saving, loading, repair of broken data, unlocks, best scores, reset |
 | Stage checker | 12 | Every stage is well formed and each main-path jump is within the hero's reach |
 | Automatic player | 12 | A robot plays every stage from start to goal with the real game rules, walking only (no sprint, no dash) |

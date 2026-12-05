@@ -45,7 +45,7 @@ Open the address shown in the terminal (normally http://localhost:5173).
 |---|---|
 | `npm run build` | Checks the code and makes the finished game in the `dist` folder |
 | `npm run preview` | Serves the `dist` folder locally to try the finished build |
-| `npm test` | Runs the 60 automatic logic tests |
+| `npm test` | Runs the 65 automatic logic tests |
 | `npm run test:e2e` | Runs the 18 browser tests (run `npm run build` first; needs Playwright + Chromium installed on the machine) |
 
 ## Putting it online

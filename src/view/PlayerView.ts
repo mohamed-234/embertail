@@ -81,6 +81,8 @@ export class PlayerView {
       case 'whip': armOut = 1.3; tailX = 0.1; lean = 0.15; legL = 0.3; legR = -0.3; break;
       case 'dash': lean = 1.15; armL = armR = 1.4; legL = legR = -1.0; tailX = 0.2; lift = 0.1; break;
       case 'slam': rollX = p.slamming ? at * 16 : 0; sq = p.slamming ? 0.85 : 0.6; legL = legR = 1.6; armL = armR = -0.6; armOut = 0.3; break;
+      case 'hang': armL = armR = -3.0; armOut = 0.25; legL = 0.25 + Math.sin(t * 3) * 0.12; legR = -0.1 - Math.sin(t * 3) * 0.12; tailX = -0.9; tailY = Math.sin(t * 2.2) * 0.35; headX = -0.3; break;
+      case 'climb': armL = armR = -1.6 + at * 3; armOut = 0.4; legL = 1.1; legR = 0.3; lean = 0.45; tailX = 0.3; break;
       case 'hurt': lean = -0.6; armL = armR = -2; armOut = 1; legL = 0.6; legR = -0.4; headX = -0.4; break;
       case 'dead': lean = -Math.min(1.5, at * 4); armOut = 1.2; sq = Math.max(0.01, 1 - Math.max(0, at - 0.7) * 1.4); tailX = -1.2; break;
       case 'victory': { const j = Math.abs(Math.sin(at * 5)); lift = j * 0.45; armL = armR = -2.8; armOut = 0.6; legL = j * 0.5; legR = j * 0.5; tailY = Math.sin(at * 12) * 0.8; break; }

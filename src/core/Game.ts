@@ -160,7 +160,7 @@ export class Game {
     const ev = sim.ev, A = this.audio, sfx = (evt: string, name: string) => ev.on(evt, () => A.sfx(name));
     ev.on('jump', (_x, _y, _z, n) => A.sfx(n === 2 ? 'jump2' : 'jump'));
     ev.on('step', (_x, _y, _z, kind) => A.sfx(kind === 'ice' ? 'stepIce' : sim.data.theme === 'foundry' || kind === 'conveyor' ? 'stepMetal' : 'step'));
-    for (const [e, n] of [['land', 'land'], ['whip', 'whip'], ['dash', 'dash'], ['slamStart', 'slamStart'], ['slamLand', 'slam'], ['playerHurt', 'hurt'], ['playerDied', 'die'], ['shieldBreak', 'shieldBreak'],
+    for (const [e, n] of [['land', 'land'], ['grab', 'land'], ['climb', 'jump'], ['whip', 'whip'], ['dash', 'dash'], ['slamStart', 'slamStart'], ['slamLand', 'slam'], ['playerHurt', 'hurt'], ['playerDied', 'die'], ['shieldBreak', 'shieldBreak'],
       ['crystalBreak', 'crystal'], ['stomp', 'stomp'], ['enemyDie', 'enemyDie'], ['enemyHit', 'enemyHit'], ['clang', 'clang'], ['enemyAlert', 'alert'], ['enemyShoot', 'shoot'], ['enemyCharge', 'charge'], ['enemyBonk', 'bonk'],
       ['bouncePad', 'bounce'], ['crumbleStart', 'crumble'], ['fell', 'fell'], ['respawn', 'respawn'], ['bossSlam', 'bossSlam'], ['bossTired', 'bossTired'], ['bossTeleport', 'bossTele'], ['bossPhase', 'bossRoar'], ['rainHit', 'rain'], ['deflect', 'deflect'], ['bossDying', 'bossDown']] as const) sfx(e, n);
     ev.on('crusherHit', (x, _y, z) => { const b = sim.player.body; if (Math.hypot(b.x - x, b.z - z) < 16) A.sfx('crusher', 0.7); });

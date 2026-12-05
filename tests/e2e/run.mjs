@@ -146,13 +146,13 @@ await check('Next stage button moves on to 1-2', async () => {
 
 await check('taking damage costs a heart; losing every life shows Game Over; Retry works', async () => {
   await start(page, '1-1'); await page.waitForTimeout(800);
-  const hp = await page.evaluate(() => { const s = window.__game.sim; s.player.invuln = 0; s.player.hurt(s, 1, s.player.body.x + 1, s.player.body.z); return s.player.hp; });
-  must(hp === 3, `hp after one hit = ${hp}`);
+  const hp = await page.evaluate(() => { const s = window.__game.sim; const a = s.player.hp; s.player.hurt(s.player.body.x + 1, s.player.body.z, true); return a - s.player.hp; });
+  must(hp === 1, `hearts lost after one hit = ${hp}`);
   await page.evaluate(() => { const s = window.__game.sim; s.lives = 0; s.player.invuln = 0; s.player.hp = 1; s.player.body.y = s.data.killY - 5; });
   await page.waitForSelector('#gameover:not(.hidden)', { timeout: 15000 });
   await page.click('#btnRetry'); await page.waitForTimeout(1500);
   const r = await page.evaluate(() => ({ lives: window.__game.sim.lives, st: window.__game.state }));
-  must(r.lives === 3, `lives after retry = ${r.lives}`);
+  must(r.lives === 5, `lives after retry = ${r.lives}`);
 });
 
 await check('boss stage: boss bar appears when the fight starts', async () => {

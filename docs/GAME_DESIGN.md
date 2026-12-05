@@ -14,12 +14,13 @@ The Frost Warden has put out the four beacons that keep the sky islands warm. Ki
 |---|---|
 | Run / sprint | Sprint is faster and jumps further |
 | Jump, double jump | Hold jump to go higher; second jump in the air |
+| Ledge grab | If a jump falls a little short, Kiva catches the edge. Push forward or jump to climb up, pull back to let go. Nothing can hurt her while she hangs or climbs |
 | Tail whip | Short spin attack around Kiva |
 | Dash | Quick burst; no damage taken during it |
 | Air slam | Dive to the ground and hit everything nearby |
 | Stomp | Landing on top of most enemies beats them and bounces Kiva up |
 
-4 hearts, 3 lives. A hit knocks Kiva back and gives a short safe time. Falling costs one heart and returns her to the last checkpoint. Losing all lives ends the run.
+5 hearts, 5 lives. A hit knocks Kiva back and gives a short safe time. Landing from a jump or climbing a ledge also gives a short safe moment, and enemies pause to "notice" Kiva before they chase, so there is always time to react. Falling costs one heart and returns her to the last checkpoint. Losing all lives ends the run.
 
 ## Enemies
 | Enemy | Behaviour | How to beat |
