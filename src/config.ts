@@ -6,7 +6,7 @@ export const CFG = {
     walk: 7.2, sprint: 10.6,
     accelGround: 70, accelAir: 34, accelIce: 7,
     gravity: 32, terminal: -30,
-    jump: 12.6, doubleJump: 11.2, jumpCut: 5,
+    jump: 12.6, doubleJump: 11.2, jumpCut: 8.5, // jumpCut: speed kept when jump is released early (a quick tap still gives a useful hop)
     coyote: 0.11, jumpBuffer: 0.13,
     dashSpeed: 19, dashTime: 0.17, dashCooldown: 0.7,
     whipTime: 0.3, whipCooldown: 0.42, whipRadius: 1.9,
