@@ -13,7 +13,7 @@ export const CFG = {
     slamSpeed: -27, slamRadius: 3.0,
     maxHp: 5, lives: 5, invuln: 1.8, hurtStun: 0.32,
     landGrace: 0.75, // no damage for a moment after landing from a jump or climbing a ledge
-    hangDrop: 1.0, climbTime: 0.36, // ledge grab: how far the feet hang below the edge, and how long the pull-up takes
+    hangDrop: 1.0, climbTime: 0.2, // ledge grab: how far the feet hang below the edge, and how long the pull-up takes
     bounceStomp: 10.5, bouncePad: 19.5,
   },
   power: { magnet: 15, swift: 12, magnetRadius: 6, swiftMul: 1.28 },

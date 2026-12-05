@@ -210,7 +210,7 @@ export class Player {
       if (b.ground?.kind === 'bounce') { this.bounce(P.bouncePad); this.ev.emit('bouncePad', b.x, b.y, b.z); }
     }
 
-    if (!b.onGround && control && b.vy < 2 && this.grabCd <= 0 && this.dashT <= 0 && !this.slamming) this.tryGrab(world, mx, mz);
+    if (!b.onGround && control && b.vy < -0.5 && this.grabCd <= 0 && this.dashT <= 0 && !this.slamming) this.tryGrab(world, mx, mz);
     if (this.hang) { this.setAnim('hang'); return; }
 
     // --- footsteps + animation state
@@ -278,7 +278,8 @@ export class Player {
     b.x = hx; b.z = hz; b.y = s.maxY - P.hangDrop;
     this.setAnim('hang');
     const toward = -(inp.mx * nx + inp.mz * nz);
-    if (inp.jump || (toward > 0.5 && this.hangT > 0.12)) { this.climbT = P.climbTime; this.ev.emit('climb', b.x, s.maxY, b.z); }
+    // still pushing forward or holding jump: pull straight up, no pause
+    if (inp.jump || inp.jumpHeld || toward > 0.5) { this.climbT = P.climbTime; this.ev.emit('climb', b.x, s.maxY, b.z); }
     else if ((toward < -0.5 || inp.slam) && this.hangT > 0.12) { this.hang = null; this.grabCd = 0.45; return false; } // let go
     return true;
   }
