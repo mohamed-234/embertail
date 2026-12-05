@@ -32,7 +32,7 @@ Open the address shown in the terminal (normally http://localhost:5173).
 |---|---|---|---|
 | Move | WASD or arrow keys | Left stick | Left stick on screen |
 | Jump / double jump | Space | A | JUMP |
-| Sprint | Shift | Right trigger | Push the stick fully |
+| Sprint | Shift | Right trigger or right bumper | Push the stick fully |
 | Tail whip | J, F or left click | X | WHIP |
 | Dash | K, E or right click | B | DASH |
 | Air slam (in the air) | L, C or Ctrl | Y | SLAM |
