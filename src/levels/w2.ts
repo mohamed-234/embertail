@@ -1,8 +1,9 @@
 /** World 2 - Sunken Aqueduct: gliding platforms, water channels that push you, saws and shield guards. */
 import { LevelBuilder } from './LevelBuilder';
+const S = { style: 'stone' as const };
 
 export function level_2_1() {
-  const b = new LevelBuilder('2-1', 'Sunken Arches', 'Ride the old waterways', 2, 'aqueduct', 165,
+  const b = new LevelBuilder('2-1', 'Sunken Arches', 'Ride the old waterways', 2, 'aqueduct', 115,
     'Shield guards block whips from the front. Stomp them, slam them, or get behind.');
   b.plat(9, 6, { style: 'stone' }).spawn().embers(3)
     .gap(3.4).arc(3, 3.4, 1.4).plat(6, 4, { style: 'stone' }).enemy('spitter', 0, 0.8)
@@ -23,13 +24,24 @@ export function level_2_1() {
     .corner('L', 3, 0).crumble().gap(2.6).up(1).crumble().gap(2.6).up(1).crumble().gap(2.6).up(1).crumble()
     .gap(2.8).plat(7, 6, { style: 'stone' }).enemy('guard').enemy('bat', 0.6, 0.3)
     .branch((s) => s.exit('L', 0.5).gap(5.5).up(1).plat(3, 3, { style: 'stone' }).spikes(0, 0.4).gap(5).up(1.4).plat(4, 4, { style: 'stone' }).relic())
+    // act 2: the pump court
+    .corner('R', 3.2, 1).plat(12, 10, S).checkpoint(0, 0.12)
+    .terrace(-0.55, 0.5, 3.4, 3.4, 1.6).enemy('spitter').base()
+    .terrace(0.6, 0.75, 3, 3, 0.45).base()
+    .enemy('guard', 0.25, 0.35)
+    .gap(3.4).conveyor(8, 3.2, -3).saw(0.5, 2.2).embers(3, 0, 0.7, 0.9)
+    .gap(3.6).up(1).plat(4, 4, S).enemy('bat')
+    .corner('L', 3.4, 1).mover(3.4, 3.4, { u: 6, period: 5.5 })
+    .gap(1.8).plat(6, 4, S).spikes(0.4, 0.6).embers(2, 0, 0.75, 0.9)
+    .corner('R', 3.4, 0).mover(3.2, 3.2, { f: 6, period: 3.8 }).gap(3).mover(3.2, 3.2, { r: 5, period: 3.8 })
+    .gap(3).up(0.8).plat(6, 6, S).enemy('guard').heart(0.6, 0.3)
     .gap(2.4).bounce().arc(3, 5, 2.5, 5)
-    .gap(4).up(5.5).plat(12, 9, { style: 'stone' }).embers(5).goal(0.65);
+    .gap(3).up(5.4).plat(12, 9, { style: 'stone' }).embers(5).goal(0.65);
   return b.build();
 }
 
 export function level_2_2() {
-  const b = new LevelBuilder('2-2', 'Cistern Tower', 'Spiral to the top', 2, 'aqueduct', 185,
+  const b = new LevelBuilder('2-2', 'Cistern Tower', 'Spiral to the top', 2, 'aqueduct', 120,
     'Dash through tight timing. An air dash can save a jump that falls short.');
   b.plat(8, 7, { style: 'stone' }).spawn().embers(3);
   // spiral climb around the tower
@@ -54,6 +66,14 @@ export function level_2_2() {
     .gap(7.2).up(10).plat(7, 6, { style: 'stone' }).power('shield', 0, 0.4).enemy('guard', 0, 0.8)
     .branch((s) => s.exit('L', 0.5).gap(3).up(1.6).crumble().gap(3).up(1.6).crumble().gap(3).up(1.6).plat(3.5, 3.5, { style: 'stone' }).relic())
     .gap(4.8).arc(3, 4.8, 1.6).plat(4, 4, { style: 'stone' }).gap(5).arc(3, 5, 1.6).up(1).plat(4, 4, { style: 'stone' }).enemy('bat')
+    // act 2: the high reservoir
+    .gap(4).up(1.2).plat(10, 9, S).checkpoint(0, 0.15)
+    .terrace(0.55, 0.6, 3.4, 3.4, 1.8).crystal().base().terrace(-0.6, 0.35, 2.8, 2.8, 0.9).ember().base()
+    .enemy('guard', -0.15, 0.78)
+    .corner('L', 3.4, 1.2).conveyor(7, 3, 3.6).saw(0.6, 2).embers(2, 0, 0.1, 0.3)
+    .gap(4).up(1).crumble(3, 3).gap(3).up(1.2).crumble(3, 3).gap(3).up(1.2).plat(4, 4, S).enemy('spitter')
+    .corner('R', 3.4, 1).mover(3.2, 3.2, { f: 7, u: 3, period: 5 })
+    .gap(2.2).plat(5, 5, S).enemy('bat').embers(3)
     .gap(4).up(1.2).plat(12, 10, { style: 'stone' }).embers(5).goal(0.65);
   return b.build();
 }

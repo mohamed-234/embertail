@@ -18,6 +18,7 @@ export interface SolidSpec {
   conveyor?: { vx: number; vz: number };
   island?: boolean; // draw a tapered underside so it reads as a floating island
   arena?: boolean;
+  branch?: boolean; // part of an optional side path (secrets), not the main route
 }
 
 export interface EnemySpec { type: EnemyType; x: number; y: number; z: number; bounds: [number, number, number, number] }

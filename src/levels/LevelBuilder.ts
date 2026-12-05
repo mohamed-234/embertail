@@ -19,6 +19,9 @@ export class LevelBuilder {
   private last!: Last;
   private d: LevelData;
   private relicN = 0;
+  private inBranch = 0;
+  private basePlat!: Last;
+  private terraces: { t: SolidSpec; on: SolidSpec }[] = [];
 
   constructor(id: string, name: string, subtitle: string, world: number, theme: ThemeId, par: number, hint: string) {
     this.d = {
@@ -50,7 +53,9 @@ export class LevelBuilder {
   /** Run a side path, then return the cursor to where it was. */
   branch(fn: (b: LevelBuilder) => void) {
     const s = { cx: this.cx, cz: this.cz, y: this.y, h: this.h, last: this.last };
+    this.inBranch++;
     fn(this);
+    this.inBranch--;
     this.cx = s.cx; this.cz = s.cz; this.y = s.y; this.h = s.h; this.last = s.last;
     return this;
   }
@@ -65,14 +70,32 @@ export class LevelBuilder {
       kind, style: o.style, island: o.island ?? ((o.thick ?? 1.4) <= 2.5 && (kind === 'normal' || kind === 'ice')), arena: o.arena,
     };
     if (kind === 'conveyor') { const sp = o.speed ?? 3; spec.conveyor = { vx: this.fx * sp, vz: this.fz * sp }; }
+    if (this.inBranch) spec.branch = true;
     this.d.solids.push(spec);
-    this.last = { spec, h: this.h, len, wid, sx: this.cx, sz: this.cz, y: this.y };
+    this.last = this.basePlat = { spec, h: this.h, len, wid, sx: this.cx, sz: this.cz, y: this.y };
     this.cx += this.fx * len; this.cz += this.fz * len;
     return this;
   }
+  /**
+   * A raised block standing on the last platform (hills, steps, cover). r/f place its centre,
+   * w/d are its size across/along, h its height. It becomes the target for enemy()/ember()/etc.
+   * until base() is called. The cursor does not move.
+   */
+  terrace(r: number, f: number, w: number, d: number, h: number, o: PlatOpts = {}, main = false) {
+    const B = this.basePlat, hd = B.h, fx = FX[hd], fz = FZ[hd], rx = FX[(hd + 1) % 4], rz = FZ[(hd + 1) % 4];
+    const cx = B.sx + fx * B.len * f + rx * B.wid / 2 * r, cz = B.sz + fz * B.len * f + rz * B.wid / 2 * r;
+    const ns = hd % 2 === 0;
+    const spec: SolidSpec = { x: cx, y: B.y + h, z: cz, sx: ns ? w : d, sz: ns ? d : w, sy: h, kind: o.kind ?? 'normal', style: o.style ?? B.spec.style, island: false, branch: !main || this.inBranch > 0 };
+    this.d.solids.push(spec);
+    this.terraces.push({ t: spec, on: B.spec });
+    this.last = { spec, h: hd, len: d, wid: w, sx: cx - fx * d / 2, sz: cz - fz * d / 2, y: B.y + h };
+    return this;
+  }
+  /** Return to the platform the terraces stand on. */
+  base() { this.last = this.basePlat; return this; }
   ice(len: number, wid = 4) { return this.plat(len, wid, { kind: 'ice', style: 'ice' }); }
   crumble(len = 2.6, wid = 2.6) { return this.plat(len, wid, { kind: 'crumble' }); }
-  bounce(size = 2.4) { return this.plat(size, size, { kind: 'bounce' }); }
+  bounce(size = 3) { return this.plat(size, size, { kind: 'bounce' }); }
   conveyor(len: number, wid = 3.5, speed = 3) { return this.plat(len, wid, { kind: 'conveyor', speed, style: 'metal' }); }
   /** A platform that glides back and forth; the cursor ends at its far position. */
   mover(len: number, wid: number, m: MoveOpts) {
@@ -170,7 +193,7 @@ export class LevelBuilder {
   /** A rising column of air ahead of the cursor that lifts the player. */
   updraft(size: number, height: number, dist = 0) {
     const x = this.cx + this.fx * (dist + size / 2), z = this.cz + this.fz * (dist + size / 2);
-    this.d.winds.push({ minX: x - size / 2, maxX: x + size / 2, minZ: z - size / 2, maxZ: z + size / 2, minY: this.y - 6, maxY: this.y + height, fx: 0, fy: 14, fz: 0, period: 0 });
+    this.d.winds.push({ minX: x - size / 2, maxX: x + size / 2, minZ: z - size / 2, maxZ: z + size / 2, minY: this.y - 6, maxY: this.y + height + 1.6, fx: 0, fy: 14, fz: 0, period: 0 });
     return this;
   }
   boss(spec: Omit<BossSpec, 'x' | 'y' | 'z' | 'bounds'>) {
@@ -184,6 +207,21 @@ export class LevelBuilder {
     let low = Infinity;
     for (const s of this.d.solids) low = Math.min(low, s.y + Math.min(0, s.mover?.dy ?? 0));
     this.d.killY = low - 14;
+    // ground enemies must not walk through terraces: trim each patrol area around them
+    for (const e of this.d.enemies) {
+      if (e.type === 'bat') continue;
+      for (const { t } of this.terraces) {
+        if (Math.abs(t.y - t.sy - e.y) > 0.01) continue; // not standing on the same floor
+        const m = 0.75, x0 = t.x - t.sx / 2 - m, x1 = t.x + t.sx / 2 + m, z0 = t.z - t.sz / 2 - m, z1 = t.z + t.sz / 2 + m, b = e.bounds;
+        if (x1 < b[0] || x0 > b[1] || z1 < b[2] || z0 > b[3]) continue;
+        const area = (q: number[]) => Math.max(0, q[1] - q[0]) * Math.max(0, q[3] - q[2]);
+        const opts: [number, number, number, number][] = [];
+        if (e.x < x0) opts.push([b[0], x0, b[2], b[3]]); if (e.x > x1) opts.push([x1, b[1], b[2], b[3]]);
+        if (e.z < z0) opts.push([b[0], b[1], b[2], z0]); if (e.z > z1) opts.push([b[0], b[1], z1, b[3]]);
+        if (!opts.length) throw new Error(`enemy ${e.type} placed inside a terrace in level ${this.d.id}`);
+        e.bounds = opts.sort((p, q) => area(q) - area(p))[0];
+      }
+    }
     this.d.relicCount = this.relicN;
     return this.d;
   }

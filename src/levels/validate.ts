@@ -87,7 +87,7 @@ export function validateLevel(d: LevelData) {
     if (ox <= 0.05 || oz <= 0.05) continue;
     const [lo, hi] = a.y < b.y ? [a, b] : [b, a];
     const clearance = hi.y - hi.sy - lo.y; // space between lower top and upper underside
-    if (clearance >= 0 && clearance < 1.7 && ox > 0.6 && oz > 0.6) problems.push(`low headroom (${clearance.toFixed(2)}) between platforms ${i} and ${j} near (${lo.x.toFixed(0)}, ${lo.y.toFixed(1)}, ${lo.z.toFixed(0)})`);
+    if (clearance > 0.05 && clearance < 1.7 && ox > 0.6 && oz > 0.6) problems.push(`low headroom (${clearance.toFixed(2)}) between platforms ${i} and ${j} near (${lo.x.toFixed(0)}, ${lo.y.toFixed(1)}, ${lo.z.toFixed(0)})`);
   }
   const reachable = seen.filter(Boolean).length;
   return { ok: problems.length === 0, problems, reachable, total: nodes.length };
