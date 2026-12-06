@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1424">
+<meta name="description" content="Embertail - an original 3D action platformer. Relight the beacons as Kiva the ember fox.">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="./manifest.json">
+<title>Embertail</title>
+  <script type="module" crossorigin src="./assets/index-2e1rqlGc.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DkHb0MG2.css">
+</head>
+<body>
+<canvas id="game" aria-label="Game view"></canvas>
+<div id="fade"></div>
+
+<!-- Heads-up display -->
+<div id="hud" class="hidden">
+  <div class="hud-left">
+    <div class="pill" id="hudLives" title="Lives"><span class="ico fox"></span><b id="livesN">3</b></div>
+    <div class="pill hearts" id="hearts" aria-label="Health"></div>
+    <div class="pill small hidden" id="pwShield">Shield</div>
+    <div class="pill small hidden" id="pwMagnet">Magnet <i></i></div>
+    <div class="pill small hidden" id="pwSwift">Swift <i></i></div>
+  </div>
+  <div class="hud-right">
+    <div class="pill" title="Embers"><span class="ico ember"></span><b id="embersN">0</b><small id="embersT">/0</small></div>
+    <div class="pill" id="relicSlots" title="Relics"></div>
+    <div class="pill" title="Score"><small>SCORE</small><b id="scoreN">0</b></div>
+    <div class="pill" title="Time"><b id="timeN">0:00</b></div>
+    <button class="pill btn-icon" id="pauseBtn" aria-label="Pause">II</button>
+  </div>
+  <div id="bossBar" class="hidden"><div id="bossName">BOSS</div><div class="bar"><div id="bossFill"></div></div></div>
+  <div id="progress"><div id="progressFill"></div></div>
+  <div id="hint" class="hidden"></div>
+  <div id="banner" class="hidden"><small id="bannerWorld"></small><h2 id="bannerName"></h2><p id="bannerSub"></p></div>
+</div>
+
+<!-- Touch controls -->
+<div id="touch" class="hidden">
+  <div id="stick"><div id="knob"></div></div>
+  <button class="tbtn" id="tJump">JUMP</button>
+  <button class="tbtn" id="tWhip">WHIP</button>
+  <button class="tbtn" id="tDash">DASH</button>
+  <button class="tbtn" id="tSlam">SLAM</button>
+</div>
+
+<div id="toasts"></div>
+
+<!-- Screens -->
+<section id="loading" class="screen">
+  <div class="logo"><span>EMBER</span>TAIL</div>
+  <div class="loadbar"><div id="loadFill"></div></div>
+  <p id="loadMsg">Kindling the embers…</p>
+</section>
+
+<section id="menu" class="screen hidden">
+  <div class="menu-col">
+    <div class="logo"><span>EMBER</span>TAIL</div>
+    <p class="tag">The beacons have gone cold. Relight them.</p>
+    <button class="btn primary" id="btnContinue">Continue</button>
+    <button class="btn primary" id="btnPlay">New Game</button>
+    <button class="btn" id="btnLevels">Level Select</button>
+    <button class="btn" id="btnAch">Achievements</button>
+    <button class="btn" id="btnSettings">Settings</button>
+    <button class="btn" id="btnHow">How to Play</button>
+    <p class="fine" id="menuStats"></p>
+  </div>
+</section>
+
+<section id="levels" class="screen hidden">
+  <div class="panel wide">
+    <h2>Level Select</h2>
+    <div id="levelGrid"></div>
+    <div class="row"><button class="btn" data-back>Back</button></div>
+  </div>
+</section>
+
+<section id="achievements" class="screen hidden">
+  <div class="panel wide">
+    <h2>Achievements <small id="achCount"></small></h2>
+    <div id="achGrid"></div>
+    <div class="row"><button class="btn" data-back>Back</button></div>
+  </div>
+</section>
+
+<section id="settings" class="screen hidden">
+  <div class="panel">
+    <h2>Settings</h2>
+    <label class="opt"><span>Music volume</span><input type="range" id="setMusic" min="0" max="100" step="5"></label>
+    <label class="opt"><span>Sound volume</span><input type="range" id="setSfx" min="0" max="100" step="5"></label>
+    <label class="opt"><span>Graphics quality</span>
+      <select id="setQuality"><option value="auto">Auto (recommended)</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+    <label class="opt"><span>Camera sensitivity</span><input type="range" id="setSens" min="40" max="200" step="10"></label>
+    <label class="opt"><span>Invert camera</span><input type="checkbox" id="setInvert"></label>
+    <label class="opt"><span>Screen shake</span><input type="checkbox" id="setShake"></label>
+    <label class="opt"><span>Touch controls</span>
+      <select id="setTouch"><option value="auto">Auto</option><option value="on">Always on</option><option value="off">Off</option></select></label>
+    <div class="row">
+      <button class="btn" id="btnFullscreen">Fullscreen</button>
+      <button class="btn danger" id="btnReset">Reset Progress</button>
+    </div>
+    <p class="fine" id="saveNote"></p>
+    <div class="row"><button class="btn primary" data-back>Done</button></div>
+  </div>
+</section>
+
+<section id="how" class="screen hidden">
+  <div class="panel wide">
+    <h2>How to Play</h2>
+    <p>Guide <b>Kiva</b> to the great beacon at the end of each level. Collect embers, find the 3 hidden relics, and beat the target time for 3 stars.</p>
+    <div class="how-grid">
+      <div><h3>Keyboard &amp; mouse</h3>
+        <ul><li><kbd>W A S D</kbd> / arrows — move</li><li><kbd>Space</kbd> — jump, again in the air for a double jump</li><li>Jump at an edge to <b>grab it</b>; push forward or jump to climb up, pull back to let go. Nothing can hurt you while you hang</li><li><kbd>Shift</kbd> — sprint</li><li><kbd>J</kbd> / left click — tail whip</li><li><kbd>K</kbd> / right click — dash</li><li><kbd>L</kbd> — slam (in the air)</li><li>Drag mouse or <kbd>Q</kbd> <kbd>R</kbd> — turn camera</li><li><kbd>Esc</kbd> — pause</li></ul></div>
+      <div><h3>Touch</h3>
+        <ul><li>Left stick — move (push fully to sprint)</li><li>Buttons — jump, whip, dash, slam</li><li>Drag the right side — turn camera</li></ul>
+        <h3>Controller</h3>
+        <ul><li>Left stick move · right stick camera</li><li>A jump · X whip · B dash · Y slam · RT sprint</li></ul></div>
+      <div><h3>Tips</h3>
+        <ul><li>Stomp most enemies. <b>Spiky</b> ones must be whipped.</li><li><b>Shield guards</b> block whips from the front — stomp or slam.</li><li>Dashing makes you briefly untouchable.</li><li>Whip incoming shots to break them.</li><li>Bosses can only be hurt while <b>dizzy</b>.</li><li>Braziers are checkpoints and heal one heart.</li></ul></div>
+    </div>
+    <div class="row"><button class="btn primary" data-back>Got it</button></div>
+  </div>
+</section>
+
+<section id="pause" class="screen dim hidden">
+  <div class="panel">
+    <h2>Paused</h2>
+    <p class="fine" id="pauseLevel"></p>
+    <button class="btn primary" id="btnResume">Resume</button>
+    <button class="btn" id="btnRestart">Restart Level</button>
+    <button class="btn" id="btnPauseSettings">Settings</button>
+    <button class="btn" id="btnPauseHow">How to Play</button>
+    <button class="btn" id="btnQuit">Quit to Menu</button>
+  </div>
+</section>
+
+<section id="complete" class="screen dim hidden">
+  <div class="panel">
+    <h2 id="completeTitle">Beacon Relit!</h2>
+    <div id="stars"><span></span><span></span><span></span></div>
+    <table id="results"></table>
+    <p class="fine" id="completeNote"></p>
+    <button class="btn primary" id="btnNext">Next Level</button>
+    <button class="btn" id="btnReplay">Replay</button>
+    <button class="btn" id="btnCompleteMenu">Menu</button>
+  </div>
+</section>
+
+<section id="gameover" class="screen dim hidden">
+  <div class="panel">
+    <h2>The Flame Fades…</h2>
+    <p>Kiva is out of lives. Rest, then try again.</p>
+    <button class="btn primary" id="btnRetry">Try Again</button>
+    <button class="btn" id="btnOverMenu">Quit to Menu</button>
+  </div>
+</section>
+
+<section id="confirm" class="screen dim hidden">
+  <div class="panel">
+    <h2 id="confirmTitle">Are you sure?</h2>
+    <p id="confirmText"></p>
+    <div class="row"><button class="btn danger" id="confirmYes">Yes</button><button class="btn" id="confirmNo">Cancel</button></div>
+  </div>
+</section>
+
+<section id="fatal" class="screen hidden">
+  <div class="panel"><h2>Graphics problem</h2><p id="fatalText"></p><button class="btn primary" onclick="location.reload()">Reload</button></div>
+</section>
+
+<div id="rotate" class="hidden">Rotate your device to landscape for the best view</div>
+</body>
+</html>
