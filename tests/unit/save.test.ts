@@ -8,7 +8,7 @@ const store = new Map<string, string>();
 
 describe('save system', () => {
   beforeEach(() => store.clear());
-  it('starts with only the first level unlocked', () => { const s = new Save(); s.load(); expect(s.isUnlocked(0)).toBe(true); expect(s.isUnlocked(1)).toBe(false); });
+  it('every level is open from the start', () => { const s = new Save(); s.load(); for (let i = 0; i < LEVELS.length; i++) expect(s.isUnlocked(i)).toBe(true); });
   it('completing a level unlocks the next and persists across reloads', () => {
     const s = new Save(); s.load();
     expect(s.complete('1-1', 5000, 80, [true, false, true], 2)).toBe(true);

@@ -50,11 +50,11 @@ await check('menu buttons open their screens and Back returns', async () => {
   }
 });
 
-await check('level select shows 12 stages, only the first unlocked on a new save', async () => {
+await check('level select shows 12 stages, all open on a new save', async () => {
   await page.click('#btnLevels'); await page.waitForTimeout(250);
   const r = await page.evaluate(() => { const c = [...document.querySelectorAll('#levelGrid button')]; return { n: c.length, locked: c.filter((b) => b.disabled).length }; });
   await page.click('#levels [data-back]');
-  must(r.n === 12, `found ${r.n} stage buttons`); must(r.locked === 11, `${r.locked} locked, expected 11`);
+  must(r.n === 12, `found ${r.n} stage buttons`); must(r.locked === 0, `${r.locked} locked, expected 0`);
   return `${r.n} stages, ${r.locked} locked`;
 });
 

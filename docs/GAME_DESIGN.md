@@ -78,4 +78,4 @@ Loading, main menu (Continue, New Game, Stage select, Achievements, Settings, Ho
 All sound effects and the four world music tracks plus boss music are made by code in the browser (no audio files). Music and effects have separate volume sliders.
 
 ## Saving
-Saved in the browser: unlocked stages, best score/time/stars/relics per stage, achievements, totals, settings. "Reset progress" in Settings wipes it after a confirmation.
+All 12 stages are open from the start in Stage select. Saved in the browser: progress, best score/time/stars/relics per stage, achievements, totals, settings. "Reset progress" in Settings wipes it after a confirmation.

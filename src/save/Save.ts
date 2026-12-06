@@ -52,7 +52,8 @@ export class Save {
   reset() { const s = this.data.settings; this.data = defaults(); this.data.settings = s; this.persist(); }
 
   record(id: string): LevelRecord { return this.data.levels[id] || { done: false, best: 0, time: 0, relics: [], stars: 0 }; }
-  isUnlocked(index: number) { return index < this.data.unlocked; }
+  /** Every stage is open from the start (owner's choice). `data.unlocked` still records how far the player has got. */
+  isUnlocked(_index: number) { return true; }
 
   /** Merge a finished run into the save. Returns true when it is a new high score. */
   complete(id: string, score: number, time: number, relics: boolean[], stars: number) {
